@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+/**
+ * Submit hbvacationhome.com URLs to IndexNow.
+ *
+ *   scripts/indexnow-submit [--days N] [--dry-run] [url ...]
+ *
+ * With no URLs, reads https://hbvacationhome.com/sitemap.xml and submits each
+ * URL whose <lastmod> is on or after today (UTC) minus N days (default 7).
+ * URLs passed as arguments are submitted as given, instead of the sitemap.
+ * --dry-run prints the JSON body and does not call the API.
+ * A real run prints the HTTP status from https://api.indexnow.org/indexnow.
+ *
+ * The key file must already be live at keyLocation. Run this after that
+ * file has deployed. See scripts/README.md.
+ */
+
+const fs = require('fs');
+const https = require('https');
+
+const HOST = 'hbvacationhome.com';
+const KEY = 'a7d48de1fa54c43fd34c3b820cc08711';
+const KEY_LOCATION = `https://${HOST}/${KEY}.txt`;
+const SITEMAP = `https://${HOST}/sitemap.xml`;
+const ENDPOINT = 'https://api.indexnow.org/indexnow';
+const MAX_URLS = 10000;
+
+const HELP = `Usage: scripts/indexnow-submit [--days N] [--dry-run] [--sitemap URL|path] [url ...]
+
+Submit URLs to IndexNow for ${HOST}.
+
+  (no urls)     read the live sitemap and submit URLs whose lastmod is
+                within the last N days (UTC calendar dates, inclusive)
+  url ...       submit these URLs instead of the sitemap
+  --days N      how many days back to include (default 7)
+  --sitemap     sitemap URL or local file (default ${SITEMAP})
+  --dry-run     print the JSON body and do not call the API
+
+Prints the HTTP status of each POST. 200 and 202 mean accepted.
+`;
+
+function request(url, { method = 'GET', headers = {}, body = null } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { method, headers }, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        resolve({
+          status: res.statusCode,
+          body: Buffer.concat(chunks).toString('utf8'),
+        });
+      });
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+function cutoffDate(days, now) {
+  const cutoff = new Date(now.getTime());
+  cutoff.setUTCHours(0, 0, 0, 0);
+  cutoff.setUTCDate(cutoff.getUTCDate() - days);
+  return cutoff;
+}
+
+/**
+ * URLs in sitemap XML whose lastmod date is on or after (now - days), UTC.
+ * Entries with no lastmod are skipped. Order is sitemap order, duplicates dropped.
+ */
+function selectRecent(xml, days, now = new Date()) {
+  const cutoff = cutoffDate(days, now);
+  const seen = new Set();
+  const urls = [];
+  const blocks = xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/g);
+  for (const match of blocks) {
+    const block = match[1];
+    const loc = block.match(/<loc>\s*([^<\s]+)\s*<\/loc>/);
+    const lastmod = block.match(/<lastmod>\s*(\d{4}-\d{2}-\d{2})/);
+    if (!loc || !lastmod) continue;
+    const modified = new Date(`${lastmod[1]}T00:00:00Z`);
+    if (Number.isNaN(modified.getTime()) || modified < cutoff) continue;
+    if (seen.has(loc[1])) continue;
+    seen.add(loc[1]);
+    urls.push(loc[1]);
+  }
+  return urls;
+}
+
+function payloadFor(urlList) {
+  return {
+    host: HOST,
+    key: KEY,
+    keyLocation: KEY_LOCATION,
+    urlList,
+  };
+}
+
+function parseArgs(argv) {
+  let days = 7;
+  let dryRun = false;
+  let sitemap = SITEMAP;
+  const urls = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--dry-run') {
+      dryRun = true;
+    } else if (arg === '--help' || arg === '-h') {
+      return { help: true };
+    } else if (arg === '--days' || arg.startsWith('--days=')) {
+      const value = arg === '--days' ? argv[++i] : arg.slice('--days='.length);
+      if (!/^\d+$/.test(value || '')) {
+        throw new Error('--days needs a non-negative integer');
+      }
+      days = Number(value);
+    } else if (arg === '--sitemap' || arg.startsWith('--sitemap=')) {
+      const value = arg === '--sitemap' ? argv[++i] : arg.slice('--sitemap='.length);
+      if (!value) throw new Error('--sitemap needs a URL or file path');
+      sitemap = value;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`unknown flag ${arg}`);
+    } else if (!/^https?:\/\//i.test(arg)) {
+      throw new Error(`not a URL: ${arg}`);
+    } else {
+      urls.push(arg);
+    }
+  }
+  return { days, dryRun, sitemap, urls, help: false };
+}
+
+async function readSitemap(source) {
+  if (/^https?:\/\//i.test(source)) {
+    const res = await request(source);
+    if (res.status !== 200) {
+      throw new Error(`sitemap HTTP ${res.status}`);
+    }
+    return res.body;
+  }
+  try {
+    return fs.readFileSync(source, 'utf8');
+  } catch (err) {
+    throw new Error(`could not read sitemap ${source}: ${err.message}`);
+  }
+}
+
+async function postBatch(urlList) {
+  const body = JSON.stringify(payloadFor(urlList));
+  const res = await request(ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+    },
+    body,
+  });
+  console.log(`HTTP ${res.status}`);
+  if (res.status !== 200 && res.status !== 202 && res.body) {
+    process.stderr.write(res.body.trimEnd() + '\n');
+  }
+  return res.status;
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.help) {
+    process.stdout.write(HELP);
+    return 0;
+  }
+
+  let urls = opts.urls;
+  if (urls.length === 0) {
+    const xml = await readSitemap(opts.sitemap);
+    urls = selectRecent(xml, opts.days);
+  }
+
+  if (urls.length === 0) {
+    console.log(`0 URL(s), nothing to submit`);
+    return 0;
+  }
+
+  if (opts.dryRun) {
+    console.log(`dry-run: ${urls.length} URL(s), not sent`);
+    console.log(JSON.stringify(payloadFor(urls), null, 2));
+    return 0;
+  }
+
+  console.log(`${urls.length} URL(s)`);
+  let failed = false;
+  for (let i = 0; i < urls.length; i += MAX_URLS) {
+    const status = await postBatch(urls.slice(i, i + MAX_URLS));
+    if (status !== 200 && status !== 202) failed = true;
+  }
+  return failed ? 1 : 0;
+}
+
+if (require.main === module) {
+  main()
+    .then((code) => process.exit(code))
+    .catch((err) => {
+      console.error(err.message || err);
+      process.exit(1);
+    });
+}
+
+module.exports = { selectRecent, payloadFor, parseArgs, KEY, KEY_LOCATION, HOST };
