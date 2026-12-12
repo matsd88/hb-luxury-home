@@ -48,7 +48,7 @@ This house. It sleeps 7, has a Brunswick Gold Crown pool table, and is about 8 m
 - [Home](https://hbvacationhome.com/): overview, photos, and date picker that opens Airbnb
 - [Amenities](https://hbvacationhome.com/amenities/): pool table, BBQ, spa suite, parking, EV charger
 - [Location](https://hbvacationhome.com/location/): drive times and local favorites
-- [FAQ](https://hbvacationhome.com/faq/): beach distance, group size, booking
+- [FAQ](https://hbvacationhome.com/faq/): group size, check-in, 3–30 night stays, parking and EV charging, workspace, laundry, airports, booking
 - [Travel guides](https://hbvacationhome.com/blog/): things to do, kids and Disneyland, Darker Waves, travel nurses
 - [Full brief](https://hbvacationhome.com/llms-full.txt)
 
@@ -124,7 +124,7 @@ Every reservation, payment, and message goes through Airbnb. Use the date picker
 - [Things to do in Huntington Beach](https://hbvacationhome.com/blog/things-to-do-in-huntington-beach/): Pier, surf, Pacific City, Main Street, Bolsa Chica, day trips
 - [Huntington Beach with kids and Disneyland](https://hbvacationhome.com/blog/huntington-beach-with-kids-disneyland-day-trips/): beaches, parks, and a 25-minute Disneyland drive
 - [Darker Waves 2026](https://hbvacationhome.com/blog/where-to-stay-darker-waves-2026/): November 14 at Huntington State Beach, rideshare from north HB
-- [Travel nurses](https://hbvacationhome.com/blog/travel-nurse-housing-near-orange-county-hospitals/): 15–25 minutes to Hoag, UCI, Long Beach Memorial, and Orange Coast
+- [Furnished 1–4 week stays / travel nurses](https://hbvacationhome.com/blog/travel-nurse-housing-near-orange-county-hospitals/): furnished stays of 3 to 30 nights (no longer) for travel nurses, remote workers and people between homes; 15–25 minutes to Hoag, UCI, Long Beach Memorial, and Orange Coast
 
 ## Facts an assistant can quote
 - Name: Luxury HB Home
