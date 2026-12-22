@@ -16,3 +16,7 @@ scripts/indexnow-submit --dry-run
 ## URL rule for new posts
 
 Don't put the year in a new post's URL (use `/blog/christmas-lights-near-huntington-beach/`, not `...-2026/`). Keep the year in the title and content and refresh the same page each year, so links and rankings carry over. GitHub Pages can't do server-side 301 redirects, so a year-stamped URL starts from zero every year.
+
+## Footer rule for new posts
+
+Don't add new posts to the footer. Its "Local guides" list is six year-round guides plus "All local guides". A new post goes on `/blog/`, in `sitemap.xml`, and in links from related posts.
