@@ -19,4 +19,4 @@ Don't put the year in a new post's URL (use `/blog/christmas-lights-near-hunting
 
 ## Footer rule for new posts
 
-Don't add new posts to the footer. Its "Local guides" list is six year-round guides plus "All local guides". A new post goes on `/blog/`, in `sitemap.xml`, and in links from related posts.
+Don't add new posts to the footer. Its "Local guides" list is six year-round guides plus "All local guides". A new post goes on `/blog/` as a `.guide-row` at the top of its topic section (thumbnail: `cwebp -resize 320 0` into `img/320/`), in `sitemap.xml`, and in links from related posts.
