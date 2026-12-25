@@ -137,7 +137,7 @@ section.tight{padding-top:16px}
 .fields label:focus-within{background:var(--sea-tint)}
 .bookbox .btn{width:100%;margin-top:16px;font-size:17px;padding:16px}
 .bookbox .cta-pair{margin-top:16px;flex-direction:column}
-.bookbox .cta-pair .btn{margin-top:0;width:100%;white-space:nowrap}
+.bookbox .cta-pair .btn{margin-top:0;width:100%;flex:none;white-space:nowrap}
 .bookbox .note{text-align:center;font-size:13.5px;color:var(--muted);margin:10px 0 0}
 .cta-pair{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:stretch}
 .cta-pair .btn{flex:1 1 160px;white-space:nowrap}
@@ -393,7 +393,7 @@ body.no-scroll{overflow:hidden}
 @media (max-width:520px){
   .inquiry-grid{grid-template-columns:1fr}
   .inquiry .actions{flex-direction:column}
-  .inquiry .actions .btn{width:100%}
+  .inquiry .actions .btn{width:100%;flex:none}
 }
 
 /* Comparison tables inside guides */
