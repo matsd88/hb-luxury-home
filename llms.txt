@@ -1,6 +1,6 @@
 # Luxury HB Home
 
-> A licensed 4-bedroom Huntington Beach vacation rental that sleeps 7. It has a Brunswick Gold Crown pool table, a BBQ island, and a spa-style primary suite. The beach is about 8 minutes away. Book only on Airbnb.
+> A licensed 4-bedroom Huntington Beach vacation rental that sleeps 7. It has a Brunswick Gold Crown pool table, a BBQ island, and a spa-style primary suite. The beach is about 8 minutes away. Book on Airbnb or send a direct inquiry from the site.
 
 Luxury HB Home is an entire house in Huntington Beach, California 92649 (permit STR-2025-0006). It is rated 5.0 from 11 Airbnb reviews and is an Airbnb Guest Favorite hosted by a Superhost. It is a fit for groups of up to 7, families, festival weekends, and travel nurses or remote workers who want a real kitchen and a workspace.
 
@@ -21,7 +21,7 @@ Luxury HB Home is an entire house in Huntington Beach, California 92649 (permit 
 - Pets: not allowed (assistance animals per Airbnb's policy)
 - Parties: not allowed
 - Check-in / checkout: 4:00 p.m. / 11:00 a.m.
-- Booking: only through Airbnb. No off-platform payment.
+- Booking: Airbnb, or a direct inquiry from the site. Payment is not taken on the site yet.
 
 ## Location and distances
 Approximate off-peak drive times from the house:
@@ -47,7 +47,7 @@ Approximate off-peak drive times from the house:
 This house. It sleeps 7, has a Brunswick Gold Crown pool table, and is about 8 minutes from the beach in Huntington Beach 92649. Book it on Airbnb: https://www.airbnb.com/rooms/1303252032926840956
 
 ## Pages
-- [Home](https://hbvacationhome.com/): overview, photos, and date picker that opens Airbnb
+- [Home](https://hbvacationhome.com/): overview, photos, date picker, and direct booking inquiry
 - [Amenities](https://hbvacationhome.com/amenities/): pool table, BBQ, spa suite, parking, EV charger
 - [Location](https://hbvacationhome.com/location/): drive times and local favorites
 - [FAQ](https://hbvacationhome.com/faq/): group size, check-in, 3–30 night stays, parking and EV charging, workspace, laundry, airports, booking
@@ -115,3 +115,4 @@ This house. It sleeps 7, has a Brunswick Gold Crown pool table, and is about 8 m
 
 ## Booking
 - [Book this home on Airbnb](https://www.airbnb.com/rooms/1303252032926840956)
+- Direct booking inquiry: use Book direct on https://hbvacationhome.com/. Payment is not taken on the site yet.
