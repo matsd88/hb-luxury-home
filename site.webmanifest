@@ -1,7 +1,7 @@
 {
   "name": "Luxury HB Home",
   "short_name": "HB Home",
-  "description": "Huntington Beach vacation rental with a pool table. Book on Airbnb.",
+  "description": "Huntington Beach vacation rental with a pool table. Book on Airbnb or send a direct inquiry.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
