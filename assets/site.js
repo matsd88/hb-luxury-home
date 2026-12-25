@@ -1,6 +1,32 @@
 /* Luxury HB Home — shared behaviour: header, mobile menu, booking form, lightbox. */
 (function () {
   var AIRBNB = 'https://www.airbnb.com/rooms/1303252032926840956';
+  var AIRBNB_PATH = 'airbnb.com/rooms/1303252032926840956';
+
+  function trackAirbnbClick(params) {
+    if (typeof gtag === 'function') gtag('event', 'airbnb_click', params);
+  }
+  function airbnbLinkLocation(a) {
+    if (a.closest('.site-header')) return 'header';
+    if (a.closest('.mbar')) return 'mobile_bar';
+    if (a.closest('.site-footer')) return 'footer';
+    if (a.closest('.cta')) return 'cta';
+    if (a.closest('.stay-card')) return 'stay_card';
+    if (a.closest('.bookbox')) return 'booking_box';
+    return 'body';
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a');
+    if (!a) return;
+    var href = a.href || a.getAttribute('href') || '';
+    if (href.indexOf(AIRBNB_PATH) === -1) return;
+    trackAirbnbClick({
+      link_url: href,
+      page_path: location.pathname,
+      link_text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 100),
+      link_location: airbnbLinkLocation(a)
+    });
+  }, true);
 
   /* Header shadow once the page scrolls */
   var header = document.querySelector('.site-header');
@@ -49,8 +75,18 @@
       if (ci.value) u.searchParams.set('check_in', ci.value);
       if (co.value) u.searchParams.set('check_out', co.value);
       if (f.elements.g && f.elements.g.value) u.searchParams.set('adults', f.elements.g.value);
-      var w = window.open(u.toString(), '_blank', 'noopener');
-      if (!w) window.location.href = u.toString(); // pop-up blocked
+      trackAirbnbClick({
+        method: 'date_picker',
+        link_url: u.toString(),
+        page_path: location.pathname,
+        link_location: 'date_picker',
+        check_in: ci.value || '',
+        check_out: co.value || '',
+        adults: (f.elements.g && f.elements.g.value) || ''
+      });
+      var w = window.open(u.toString(), '_blank');
+      if (w) w.opener = null;
+      else window.location.href = u.toString(); // pop-up blocked
     });
   });
 
