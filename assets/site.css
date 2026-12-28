@@ -400,6 +400,8 @@ body.no-scroll{overflow:hidden}
 .capacity-line{margin:10px 0 0;font-size:15.5px;font-weight:650;color:var(--ink-2)}
 .hero-quote{margin:12px 0 0;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);font:italic 500 16.5px/1.45 var(--serif);color:var(--ink)}
 .hero-quote cite{display:block;margin-top:6px;font:600 13px/1.4 var(--sans);font-style:normal;color:var(--muted)}
+.hero-cta{justify-content:flex-start;margin:14px 0 0}
+.hero-cta .btn{flex:0 1 auto}
 .review-list{display:grid;gap:16px;margin-top:8px}
 .review-list blockquote{margin:0}
 .event-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:8px}
