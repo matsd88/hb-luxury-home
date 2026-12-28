@@ -5,6 +5,9 @@
      Confirm or replace this address before relying on it in production. */
   var INQUIRY_EMAIL = 'matsdegerstedt@gmail.com';
   var LISTING_ID = '1303252032926840956';
+  var MIN_NIGHTS = 3;
+  var MAX_NIGHTS = 30;
+  var QUOTE_LINE = 'Send your dates for a quote. Your stay is confirmed only after you and Mats agree.';
 
   /* Header shadow once the page scrolls */
   var header = document.querySelector('.site-header');
@@ -31,37 +34,89 @@
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function parse(v) { var p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(v, n) { var d = parse(v); d.setDate(d.getDate() + n); return ymd(d); }
+  function nightsBetween(ci, co) { return Math.round((parse(co) - parse(ci)) / 86400000); }
+
+  function stayLengthError(ci, co) {
+    if (!ci || !co) return '';
+    if (co <= ci) return 'Checkout needs to be after check-in.';
+    var n = nightsBetween(ci, co);
+    if (n < MIN_NIGHTS) return 'Stays are at least 3 nights. Choose a later checkout.';
+    if (n > MAX_NIGHTS) return 'Stays can be up to 30 nights. Choose an earlier checkout.';
+    return '';
+  }
+
+  function applyStayBounds(ciEl, coEl) {
+    var today = ymd(new Date());
+    ciEl.min = today;
+    if (ciEl.value) {
+      coEl.min = addDays(ciEl.value, MIN_NIGHTS);
+      coEl.max = addDays(ciEl.value, MAX_NIGHTS);
+    } else {
+      coEl.min = addDays(today, MIN_NIGHTS);
+      coEl.removeAttribute('max');
+    }
+  }
+
+  function bindStayFields(ciEl, coEl, errEl) {
+    applyStayBounds(ciEl, coEl);
+    ciEl.addEventListener('change', function () {
+      applyStayBounds(ciEl, coEl);
+      if (ciEl.value && (!coEl.value || stayLengthError(ciEl.value, coEl.value))) {
+        coEl.value = addDays(ciEl.value, MIN_NIGHTS);
+      }
+      if (errEl) errEl.textContent = stayLengthError(ciEl.value, coEl.value);
+    });
+    coEl.addEventListener('change', function () {
+      if (errEl) errEl.textContent = stayLengthError(ciEl.value, coEl.value);
+    });
+  }
+
+  function failField(errEl, msg, field) {
+    if (errEl) errEl.textContent = msg;
+    if (field) field.focus();
+  }
+
+  function validateStay(ciEl, coEl, errEl, requireDates) {
+    var today = ymd(new Date());
+    if (requireDates && !ciEl.value) { failField(errEl, 'Add a check-in date.', ciEl); return false; }
+    if (requireDates && !coEl.value) { failField(errEl, 'Add a checkout date.', coEl); return false; }
+    if (coEl.value && !ciEl.value) { failField(errEl, 'Add a check-in date too.', ciEl); return false; }
+    if (ciEl.value && ciEl.value < today) { failField(errEl, 'Check-in can\'t be in the past.', ciEl); return false; }
+    var lengthErr = stayLengthError(ciEl.value, coEl.value);
+    if (lengthErr) { failField(errEl, lengthErr, coEl); return false; }
+    if (errEl) errEl.textContent = '';
+    return true;
+  }
+
+  function airbnbUrl(ci, co, guests) {
+    var u = new URL(AIRBNB);
+    if (ci) u.searchParams.set('check_in', ci);
+    if (co) u.searchParams.set('check_out', co);
+    if (guests) u.searchParams.set('adults', guests);
+    return u.toString();
+  }
+
+  function openAirbnb(url) {
+    var w = window.open(url, '_blank', 'noopener');
+    if (!w) window.location.href = url;
+  }
+
   document.querySelectorAll('form.bookbox').forEach(function (f) {
     var ci = f.elements.ci, co = f.elements.co, err = f.querySelector('.form-error');
-    var today = ymd(new Date());
-    ci.min = today; co.min = addDays(today, 1);
-    ci.addEventListener('change', function () {
-      if (!ci.value) return;
-      co.min = addDays(ci.value, 1);
-      if (!co.value || co.value <= ci.value) co.value = addDays(ci.value, 3);
-      if (err) err.textContent = '';
-    });
-    function fail(msg, field) { if (err) err.textContent = msg; field.focus(); }
-    co.addEventListener('change', function () { if (err) err.textContent = ''; });
+    bindStayFields(ci, co, err);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      // novalidate skips min/max, so typed dates need checking here
-      if (co.value && !ci.value) return fail('Add a check-in date too.', ci);
-      if (ci.value && ci.value < ymd(new Date())) return fail('Check-in can\'t be in the past.', ci);
-      if (ci.value && co.value && co.value <= ci.value) return fail('Checkout needs to be after check-in.', co);
-      var u = new URL(AIRBNB);
-      if (ci.value) u.searchParams.set('check_in', ci.value);
-      if (co.value) u.searchParams.set('check_out', co.value);
-      if (f.elements.g && f.elements.g.value) u.searchParams.set('adults', f.elements.g.value);
+      if (!validateStay(ci, co, err, true)) return;
+      var guests = f.elements.g && f.elements.g.value ? f.elements.g.value : '';
+      var url = airbnbUrl(ci.value, co.value, guests);
       trackAirbnbClick({
-        placement: 'date_widget',
-        check_in: ci.value || undefined,
-        check_out: co.value || undefined,
-        guests: f.elements.g && f.elements.g.value ? f.elements.g.value : undefined,
-        link_url: u.toString()
+        placement: f.id === 'date-sheet-form' ? 'date_sheet' : 'date_widget',
+        check_in: ci.value,
+        check_out: co.value,
+        guests: guests || undefined,
+        link_url: url
       });
-      var w = window.open(u.toString(), '_blank', 'noopener');
-      if (!w) window.location.href = u.toString(); // pop-up blocked
+      openAirbnb(url);
     });
   });
 
@@ -106,7 +161,9 @@
   function airbnbPlacement(el) {
     if (el.closest('.mbar')) return 'mobile_bar';
     if (el.closest('.site-header')) return el.classList.contains('sm') ? 'header_mobile' : 'header_nav';
+    if (el.closest('.date-sheet')) return 'date_sheet';
     if (el.closest('.bookbox')) return 'date_widget';
+    if (el.closest('.stay-inline')) return 'blog_inline_card';
     if (el.closest('.stay-card')) return 'blog_stay_card';
     if (el.closest('article')) return 'blog_article';
     if (el.closest('.cta')) return 'page_cta';
@@ -122,6 +179,93 @@
     trackAirbnbClick({ placement: airbnbPlacement(a), link_url: a.href });
   });
 
+  /* Compact date sheet for the mobile Check dates button */
+  var dateSheet = document.createElement('div');
+  dateSheet.className = 'date-sheet';
+  dateSheet.setAttribute('role', 'dialog');
+  dateSheet.setAttribute('aria-modal', 'true');
+  dateSheet.setAttribute('aria-labelledby', 'date-sheet-title');
+  dateSheet.innerHTML =
+    '<div class="date-sheet-card">' +
+    '<button type="button" class="close" aria-label="Close date picker">×</button>' +
+    '<h2 id="date-sheet-title">Check your dates</h2>' +
+    '<p class="lead-in">Stays of 3 to 30 nights. Pick dates, then check Airbnb or ask for a direct quote.</p>' +
+    '<form class="bookbox" id="date-sheet-form" novalidate>' +
+    '<div class="fields">' +
+    '<div class="row2">' +
+    '<label for="sheet-ci">Check-in<input type="date" id="sheet-ci" name="ci"></label>' +
+    '<label for="sheet-co">Checkout<input type="date" id="sheet-co" name="co"></label>' +
+    '</div>' +
+    '<label for="sheet-g">Guests<select id="sheet-g" name="g"><option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option><option value="4" selected>4 guests</option><option value="5">5 guests</option><option value="6">6 guests</option><option value="7">7 guests</option></select></label>' +
+    '</div>' +
+    '<div class="cta-pair">' +
+    '<button class="btn" type="submit">Check availability on Airbnb</button>' +
+    '<button class="btn ghost" type="button" data-direct-inquiry data-placement="date_sheet">Book direct / Ask for a quote</button>' +
+    '</div>' +
+    '<p class="form-error" role="alert"></p>' +
+    '<p class="note">' + QUOTE_LINE + '</p>' +
+    '</form></div>';
+  document.body.appendChild(dateSheet);
+
+  var dateSheetForm = dateSheet.querySelector('#date-sheet-form');
+  var dateSheetError = dateSheet.querySelector('.form-error');
+  var dateSheetLastFocus = null;
+  bindStayFields(dateSheetForm.elements.ci, dateSheetForm.elements.co, dateSheetError);
+  dateSheetForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ci = dateSheetForm.elements.ci, co = dateSheetForm.elements.co;
+    if (!validateStay(ci, co, dateSheetError, true)) return;
+    var guests = dateSheetForm.elements.g.value;
+    var url = airbnbUrl(ci.value, co.value, guests);
+    var homeForm = document.getElementById('book');
+    if (homeForm) {
+      homeForm.elements.ci.value = ci.value;
+      homeForm.elements.co.value = co.value;
+      if (homeForm.elements.g) homeForm.elements.g.value = guests;
+    }
+    trackAirbnbClick({
+      placement: 'date_sheet',
+      check_in: ci.value,
+      check_out: co.value,
+      guests: guests,
+      link_url: url
+    });
+    openAirbnb(url);
+  });
+
+  function fillDateSheet() {
+    var stay = stayDetails();
+    if (stay.check_in) dateSheetForm.elements.ci.value = stay.check_in;
+    if (stay.check_out) dateSheetForm.elements.co.value = stay.check_out;
+    if (stay.guests) dateSheetForm.elements.g.value = stay.guests;
+    applyStayBounds(dateSheetForm.elements.ci, dateSheetForm.elements.co);
+  }
+
+  function openDateSheet() {
+    dateSheetLastFocus = document.activeElement;
+    fillDateSheet();
+    dateSheetError.textContent = '';
+    dateSheet.classList.add('open');
+    document.body.classList.add('no-scroll');
+    dateSheetForm.elements.ci.focus();
+  }
+
+  function closeDateSheet() {
+    dateSheet.classList.remove('open');
+    if (!inquiry.classList.contains('open')) document.body.classList.remove('no-scroll');
+    if (dateSheetLastFocus) dateSheetLastFocus.focus();
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-open-dates]');
+    if (!btn) return;
+    e.preventDefault();
+    openDateSheet();
+  });
+
+  dateSheet.querySelector('.close').addEventListener('click', closeDateSheet);
+  dateSheet.addEventListener('click', function (e) { if (e.target === dateSheet) closeDateSheet(); });
+
   /* Direct booking inquiry: compose a pre-filled mailto. No payment is taken on this site. */
   var inquiry = document.createElement('div');
   inquiry.className = 'inquiry';
@@ -132,7 +276,7 @@
     '<div class="inquiry-card">' +
     '<button type="button" class="close" aria-label="Close inquiry">×</button>' +
     '<h2 id="inquiry-title">Direct booking inquiry</h2>' +
-    '<p class="lead-in">Send your dates to the host. No platform service fees. This site does not take payment yet.</p>' +
+    '<p class="lead-in">' + QUOTE_LINE + '</p>' +
     '<form id="inquiry-form" novalidate>' +
     '<div class="inquiry-grid">' +
     '<label class="full" for="inq-name">Name<input id="inq-name" name="name" autocomplete="name" required></label>' +
@@ -154,6 +298,7 @@
   var inquirySummary = inquiry.querySelector('.inquiry-summary');
   var inquiryError = inquiry.querySelector('.form-error');
   var inquiryLastFocus = null;
+  bindStayFields(inquiryForm.elements.ci, inquiryForm.elements.co, inquiryError);
 
   function inquiryText() {
     var name = inquiryForm.elements.name.value.trim();
@@ -172,7 +317,7 @@
       'Page: ' + location.href
     ];
     if (msg) lines.push('', msg);
-    lines.push('', 'This is an inquiry only. Payment is not taken on hbvacationhome.com yet.');
+    lines.push('', QUOTE_LINE);
     return lines.join('\n');
   }
 
@@ -183,12 +328,17 @@
 
   function fillInquiryFromStay() {
     var stay = stayDetails();
+    if (dateSheet.classList.contains('open')) {
+      stay = {
+        check_in: dateSheetForm.elements.ci.value,
+        check_out: dateSheetForm.elements.co.value,
+        guests: dateSheetForm.elements.g.value
+      };
+    }
     if (stay.check_in) inquiryForm.elements.ci.value = stay.check_in;
     if (stay.check_out) inquiryForm.elements.co.value = stay.check_out;
     if (stay.guests) inquiryForm.elements.g.value = stay.guests;
-    var today = ymd(new Date());
-    inquiryForm.elements.ci.min = today;
-    inquiryForm.elements.co.min = stay.check_in ? addDays(stay.check_in, 1) : addDays(today, 1);
+    applyStayBounds(inquiryForm.elements.ci, inquiryForm.elements.co);
   }
 
   function openInquiry(placement) {
@@ -204,8 +354,18 @@
 
   function closeInquiry() {
     inquiry.classList.remove('open');
-    document.body.classList.remove('no-scroll');
+    if (!dateSheet.classList.contains('open')) document.body.classList.remove('no-scroll');
     if (inquiryLastFocus) inquiryLastFocus.focus();
+  }
+
+  function validateInquiry() {
+    var name = inquiryForm.elements.name.value.trim();
+    var email = inquiryForm.elements.email.value.trim();
+    if (!name) { inquiryError.textContent = 'Add your name.'; inquiryForm.elements.name.focus(); return false; }
+    if (!email || email.indexOf('@') < 1) { inquiryError.textContent = 'Add a valid email.'; inquiryForm.elements.email.focus(); return false; }
+    if (!validateStay(inquiryForm.elements.ci, inquiryForm.elements.co, inquiryError, true)) return false;
+    inquiryError.textContent = '';
+    return true;
   }
 
   document.addEventListener('click', function (e) {
@@ -218,34 +378,29 @@
   inquiry.querySelector('.close').addEventListener('click', closeInquiry);
   inquiry.addEventListener('click', function (e) { if (e.target === inquiry) closeInquiry(); });
   document.addEventListener('keydown', function (e) {
-    if (!inquiry.classList.contains('open')) return;
-    if (e.key === 'Escape') closeInquiry();
-    else if (e.key === 'Tab') {
-      var f = inquiry.querySelectorAll('button, input, select, textarea');
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (inquiry.classList.contains('open')) {
+      if (e.key === 'Escape') closeInquiry();
+      else if (e.key === 'Tab') {
+        var f = inquiry.querySelectorAll('button, input, select, textarea');
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
     }
-  });
-
-  inquiryForm.elements.ci.addEventListener('change', function () {
-    if (!inquiryForm.elements.ci.value) return;
-    inquiryForm.elements.co.min = addDays(inquiryForm.elements.ci.value, 1);
-    if (!inquiryForm.elements.co.value || inquiryForm.elements.co.value <= inquiryForm.elements.ci.value) {
-      inquiryForm.elements.co.value = addDays(inquiryForm.elements.ci.value, 3);
+    if (!dateSheet.classList.contains('open')) return;
+    if (e.key === 'Escape') closeDateSheet();
+    else if (e.key === 'Tab') {
+      var d = dateSheet.querySelectorAll('button, input, select, textarea');
+      var firstD = d[0], lastD = d[d.length - 1];
+      if (e.shiftKey && document.activeElement === firstD) { e.preventDefault(); lastD.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastD) { e.preventDefault(); firstD.focus(); }
     }
   });
 
   inquiryForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    var name = inquiryForm.elements.name.value.trim();
-    var email = inquiryForm.elements.email.value.trim();
-    if (!name) { inquiryError.textContent = 'Add your name.'; inquiryForm.elements.name.focus(); return; }
-    if (!email || email.indexOf('@') < 1) { inquiryError.textContent = 'Add a valid email.'; inquiryForm.elements.email.focus(); return; }
-    if (inquiryForm.elements.ci.value && inquiryForm.elements.co.value && inquiryForm.elements.co.value <= inquiryForm.elements.ci.value) {
-      inquiryError.textContent = 'Checkout needs to be after check-in.'; inquiryForm.elements.co.focus(); return;
-    }
-    inquiryError.textContent = '';
+    if (!validateInquiry()) return;
     var summary = inquiryText();
     inquirySummary.hidden = false;
     inquirySummary.textContent = summary;
@@ -258,6 +413,7 @@
   });
 
   inquiry.querySelector('[data-copy-inquiry]').addEventListener('click', function () {
+    if (!validateInquiry()) return;
     var summary = inquiryText();
     inquirySummary.hidden = false;
     inquirySummary.textContent = summary;
