@@ -326,7 +326,7 @@
     return 'mailto:' + INQUIRY_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(inquiryText());
   }
 
-  function fillInquiryFromStay() {
+  function fillInquiryFromStay(btn) {
     var stay = stayDetails();
     if (dateSheet.classList.contains('open')) {
       stay = {
@@ -335,15 +335,21 @@
         guests: dateSheetForm.elements.g.value
       };
     }
+    if (btn) {
+      var presetIn = btn.getAttribute('data-check-in');
+      var presetOut = btn.getAttribute('data-check-out');
+      if (presetIn) stay.check_in = presetIn;
+      if (presetOut) stay.check_out = presetOut;
+    }
     if (stay.check_in) inquiryForm.elements.ci.value = stay.check_in;
     if (stay.check_out) inquiryForm.elements.co.value = stay.check_out;
     if (stay.guests) inquiryForm.elements.g.value = stay.guests;
     applyStayBounds(inquiryForm.elements.ci, inquiryForm.elements.co);
   }
 
-  function openInquiry(placement) {
+  function openInquiry(placement, btn) {
     inquiryLastFocus = document.activeElement;
-    fillInquiryFromStay();
+    fillInquiryFromStay(btn);
     inquiryError.textContent = '';
     inquirySummary.hidden = true;
     inquiry.classList.add('open');
@@ -372,7 +378,7 @@
     var btn = e.target.closest('[data-direct-inquiry]');
     if (!btn) return;
     e.preventDefault();
-    openInquiry(btn.getAttribute('data-placement') || airbnbPlacement(btn));
+    openInquiry(btn.getAttribute('data-placement') || airbnbPlacement(btn), btn);
   });
 
   inquiry.querySelector('.close').addEventListener('click', closeInquiry);
