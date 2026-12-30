@@ -425,6 +425,22 @@ body.no-scroll{overflow:hidden}
 .season-note{margin:0 0 22px;padding:14px 16px;background:var(--sea-tint);border:1px solid #c5dddd;border-radius:var(--radius-sm);color:var(--ink-2);font-size:16px;line-height:1.55}
 .season-note strong{color:var(--ink)}
 
+/* Time-sensitive banner on passed holiday guides */
+.now-banner{margin:0 0 22px;padding:16px 18px 18px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--coral);border-radius:var(--radius-sm);box-shadow:var(--shadow)}
+.now-banner-lead{margin:0 0 8px;font-size:18px;line-height:1.45}
+.now-banner-lead a{font-weight:700;color:var(--ink);text-decoration:none}
+.now-banner-lead a:hover{color:var(--sea-ink);text-decoration:underline}
+.now-banner-links{margin:0 0 14px;font-size:15.5px;line-height:1.55;color:var(--ink-2)}
+.now-banner .cta-pair{justify-content:flex-start}
+.now-banner .btn{flex:1 1 160px}
+@media (max-width:640px){
+  .now-banner{padding:12px 12px 12px}
+  .now-banner-lead{font-size:16px;margin-bottom:6px}
+  .now-banner-links{font-size:14.5px;margin-bottom:10px}
+  .now-banner .cta-pair{flex-direction:column;gap:8px}
+  .now-banner .btn{width:100%;flex:none;padding:12px 16px;font-size:15px}
+}
+
 /* Compact mobile date sheet */
 .date-sheet{position:fixed;inset:0;z-index:105;background:rgba(10,16,20,.55);display:none;align-items:flex-end;justify-content:center;padding:16px}
 .date-sheet.open{display:flex}
